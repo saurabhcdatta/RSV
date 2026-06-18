@@ -151,6 +151,34 @@ menu_text <- function() c(
   "                  https://www.fhfa.gov/hpi/download/quarterly_datasets/hpi_po_state.txt"
 )
 
+# ---- Static reference: state abbreviation / FIPS / name crosswalk ----------
+# Mirrors the hidden "i- state_abr_map" sheet. Used ONLY when building a new
+# workbook; on refresh of an existing file this sheet is left untouched and
+# preserved as-is (openxlsx2 keeps hidden sheets and their hidden state).
+# Confirmed rows (50 states + DC + GU) are below. If your original also lists
+# other territories, add them here: PR 72, VI 78, MP 69, AS 60.
+state_xwalk <- tibble::tribble(
+  ~state_abr, ~state_fips, ~state,
+  "AK",  2L, "Alaska",        "AL",  1L, "Alabama",       "AR",  5L, "Arkansas",
+  "AZ",  4L, "Arizona",       "CA",  6L, "California",     "CO",  8L, "Colorado",
+  "CT",  9L, "Connecticut",   "DC", 11L, "District of Columbia", "DE", 10L, "Delaware",
+  "FL", 12L, "Florida",       "GA", 13L, "Georgia",        "GU", 66L, "Guam",
+  "HI", 15L, "Hawaii",        "IA", 19L, "Iowa",           "ID", 16L, "Idaho",
+  "IL", 17L, "Illinois",      "IN", 18L, "Indiana",        "KS", 20L, "Kansas",
+  "KY", 21L, "Kentucky",      "LA", 22L, "Louisiana",      "MA", 25L, "Massachusetts",
+  "MD", 24L, "Maryland",      "ME", 23L, "Maine",          "MI", 26L, "Michigan",
+  "MN", 27L, "Minnesota",     "MO", 29L, "Missouri",       "MS", 28L, "Mississippi",
+  "MT", 30L, "Montana",       "NC", 37L, "North Carolina", "ND", 38L, "North Dakota",
+  "NE", 31L, "Nebraska",      "NH", 33L, "New Hampshire",  "NJ", 34L, "New Jersey",
+  "NM", 35L, "New Mexico",    "NV", 32L, "Nevada",         "NY", 36L, "New York",
+  "OH", 39L, "Ohio",          "OK", 40L, "Oklahoma",       "OR", 41L, "Oregon",
+  "PA", 42L, "Pennsylvania",  "RI", 44L, "Rhode Island",   "SC", 45L, "South Carolina",
+  "SD", 46L, "South Dakota",  "TN", 47L, "Tennessee",      "TX", 48L, "Texas",
+  "UT", 49L, "Utah",          "VA", 51L, "Virginia",       "VT", 50L, "Vermont",
+  "WA", 53L, "Washington",    "WI", 55L, "Wisconsin",      "WV", 54L, "West Virginia",
+  "WY", 56L, "Wyoming"
+)
+
 # ---- Workbook helpers (all mutations via in-place R6 methods) --------------
 sheet_names <- function(wb) {
   out <- tryCatch(wb$get_sheet_names(), error = function(e) NULL)
@@ -209,6 +237,11 @@ if (created) {
   wb$add_data(sheet = "Menu",
               x = data.frame(menu = menu_text(), stringsAsFactors = FALSE),
               col_names = FALSE, dims = "A1")
+  # hidden reference crosswalk, kept as the 2nd tab to match the original workbook
+  wb$add_worksheet("i- state_abr_map")
+  wb$add_data(sheet = "i- state_abr_map", x = state_xwalk, col_names = TRUE, dims = "A1")
+  try(wb$set_col_widths("i- state_abr_map", cols = 1:3, widths = "auto"), silent = TRUE)
+  try(wb$set_sheet_visibility(sheet = "i- state_abr_map", visible = FALSE), silent = TRUE)
   for (s in names(datasets)) wb$add_worksheet(s)
   message("Creating new workbook: ", wb_path)
 } else {
